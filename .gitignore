@@ -1,0 +1,38 @@
+# WordPress core — ignore everything except our theme
+/*
+!/wp-content/
+/wp-content/plugins/
+/wp-content/themes/*/
+/wp-content/themes/twentytwentyfive/
+/wp-content/themes/smpn3-wonogiri/
+!/wp-content/themes/smpn3-wonogiri/
+/wp-content/languages/
+/wp-content/upgrade/
+/wp-content/index.php
+
+# Uploads (user-generated content)
+wp-content/uploads/
+
+# Sensitive config
+wp-config.php
+wp-config-sample.php
+
+# System files
+.DS_Store
+Thumbs.db
+*.log
+*.pid
+.env
+
+# Credential files
+.wp-db-cred
+.wp-admin-cred
+debug.log
+
+# Workspace documentation (tracked)
+!/README.md
+!/wp-project-overview.md
+!/wp-coding-guidelines.md
+!/wp-workflow-rules.md
+!/wp-progress-tracker.md
+!/.gitignore
