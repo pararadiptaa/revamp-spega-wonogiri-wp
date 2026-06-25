@@ -12,14 +12,25 @@ get_header();
     <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')]"></div>
     <div class="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-xl items-center relative z-10 flex-1">
         <div class="flex flex-col gap-lg py-xl">
-            <h1 class="font-display-hero-mobile text-display-hero-mobile md:font-display-hero md:text-display-hero text-white"><span class="text-white">Beriman</span>,<br><span class="text-[#F6F21D]">Disiplin</span>,<br><span class="text-white">Cerdas</span></h1>
+            <h1 class="font-display-hero-mobile text-display-hero-mobile md:font-display-hero md:text-display-hero text-white"><?php
+            $hero_title = get_field( 'hero_title' );
+            if ( $hero_title ) {
+                echo wp_kses_post( $hero_title );
+            } else {
+                ?><span class="text-white">Beriman</span>,<br><span class="text-[#F6F21D]">Disiplin</span>,<br><span class="text-white">Cerdas</span><?php
+            }
+            ?></h1>
             <p class="font-body-lead text-body-lead text-white/80 max-w-md"><?php echo esc_html__( 'Terwujudnya murid yang beriman, disiplin, cerdas, terampil, berdaya saing, dan peduli lingkungan.', 'smpn3-wonogiri' ); ?></p>
             <div class="flex gap-md pt-md">
                 <a class="bg-white hover:bg-white/90 text-[#1A13FF] font-button-label text-button-label uppercase tracking-wider px-[32px] py-[16px] rounded-full transition-colors duration-300 inline-flex items-center font-semibold shadow-lg" href="<?php echo esc_url( home_url( '/ppdb' ) ); ?>"><?php echo esc_html__( 'Daftar Sekarang', 'smpn3-wonogiri' ); ?></a>
             </div>
         </div>
         <div class="relative w-full aspect-[4/3] lg:aspect-auto lg:h-[560px] rounded-[48px] overflow-hidden border-[8px] border-white/20 shadow-2xl">
-            <img class="w-full h-full object-cover" alt="<?php echo esc_attr__( 'Siswa SMPN 3 Wonogiri', 'smpn3-wonogiri' ); ?>" src="https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1200">
+            <?php
+            $hero_image = get_field( 'hero_image' );
+            $hero_img_src = $hero_image ? $hero_image : 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=1200';
+            ?>
+            <img class="w-full h-full object-cover" alt="<?php echo esc_attr__( 'Siswa SMPN 3 Wonogiri', 'smpn3-wonogiri' ); ?>" src="<?php echo esc_url( $hero_img_src ); ?>">
         </div>
     </div>
 </section>
@@ -52,7 +63,7 @@ get_header();
             <?php
             $misi = get_field( 'misi' );
             if ( $misi ) {
-                echo '<div class="font-body text-body text-on-surface-variant leading-relaxed">' . wp_kses_post( $misi ) . '</div>';
+                echo '<div class="font-body text-body text-on-surface-variant leading-relaxed list-disc list-inside prose prose-sm md:prose-base max-w-none">' . wp_kses_post( $misi ) . '</div>';
             } else {
                 echo '<p class="font-body text-body text-on-surface-variant">' . esc_html__( 'Misi belum diatur.', 'smpn3-wonogiri' ) . '</p>';
             }

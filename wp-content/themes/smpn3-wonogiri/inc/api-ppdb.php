@@ -144,12 +144,6 @@ function smpn3_handle_ppdb_submission( WP_REST_Request $request ): WP_REST_Respo
             'post_title'  => $data['nama_lengkap'] . ' - ' . $data['nisn'],
             'post_type'   => 'ppdb_entry',
             'post_status' => 'publish',
-            'meta_input'  => array(
-                'nama_lengkap' => $data['nama_lengkap'],
-                'nisn'         => $data['nisn'],
-                'asal_sekolah' => $data['asal_sekolah'],
-                'no_telepon'   => $data['no_telepon'],
-            ),
         ),
         true
     );
@@ -164,6 +158,12 @@ function smpn3_handle_ppdb_submission( WP_REST_Request $request ): WP_REST_Respo
         );
     }
 
+    // 6. Save all fields as post meta explicitly.
+    $meta_fields = array( 'nama_lengkap', 'nisn', 'asal_sekolah', 'no_telepon' );
+    foreach ( $meta_fields as $field ) {
+        update_post_meta( $post_id, $field, $data[ $field ] );
+    }
+
     return new WP_REST_Response(
         array(
             'success' => true,
@@ -171,4 +171,62 @@ function smpn3_handle_ppdb_submission( WP_REST_Request $request ): WP_REST_Respo
         ),
         201
     );
+}
+
+/**
+ * Add custom columns to PPDB Entry list table.
+ */
+add_filter( 'manage_ppdb_entry_posts_columns', 'smpn3_ppdb_entry_columns' );
+function smpn3_ppdb_entry_columns( array $columns ): array {
+    $new_columns = array();
+    foreach ( $columns as $key => $label ) {
+        $new_columns[ $key ] = $label;
+        if ( 'title' === $key ) {
+            $new_columns['nisn']       = __( 'NISN', 'smpn3-wonogiri' );
+            $new_columns['no_telepon'] = __( 'No. Telepon', 'smpn3-wonogiri' );
+            $new_columns['asal_sekolah'] = __( 'Asal Sekolah', 'smpn3-wonogiri' );
+        }
+    }
+    unset( $new_columns['date'] );
+    return $new_columns;
+}
+
+/**
+ * Populate custom column data.
+ */
+add_action( 'manage_ppdb_entry_posts_custom_column', 'smpn3_ppdb_entry_column_data', 10, 2 );
+function smpn3_ppdb_entry_column_data( string $column, int $post_id ): void {
+    $value = get_post_meta( $post_id, $column, true );
+    echo esc_html( $value ? $value : '-' );
+}
+
+/**
+ * Add meta box to display full PPDB entry data.
+ */
+add_action( 'add_meta_boxes', 'smpn3_ppdb_entry_meta_box' );
+function smpn3_ppdb_entry_meta_box(): void {
+    add_meta_box(
+        'ppdb_entry_data',
+        __( 'Data Pendaftar', 'smpn3-wonogiri' ),
+        'smpn3_ppdb_entry_meta_box_callback',
+        'ppdb_entry',
+        'normal',
+        'high'
+    );
+}
+
+function smpn3_ppdb_entry_meta_box_callback( WP_Post $post ): void {
+    $fields = array(
+        'nama_lengkap' => __( 'Nama Lengkap', 'smpn3-wonogiri' ),
+        'nisn'         => __( 'NISN', 'smpn3-wonogiri' ),
+        'asal_sekolah' => __( 'Asal Sekolah', 'smpn3-wonogiri' ),
+        'no_telepon'   => __( 'No. Telepon', 'smpn3-wonogiri' ),
+    );
+    echo '<table class="form-table">';
+    foreach ( $fields as $key => $label ) {
+        $value = get_post_meta( $post->ID, $key, true );
+        echo '<tr><th><label>' . esc_html( $label ) . '</label></th>';
+        echo '<td>' . esc_html( $value ? $value : '-' ) . '</td></tr>';
+    }
+    echo '</table>';
 }

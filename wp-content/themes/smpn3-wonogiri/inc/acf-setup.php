@@ -86,6 +86,19 @@ acf_add_local_field_group(
         'title'    => __( 'Homepage Data', 'smpn3-wonogiri' ),
         'fields'   => array(
             array(
+                'key'   => 'field_hero_title',
+                'label' => __( 'Hero Title', 'smpn3-wonogiri' ),
+                'name'  => 'hero_title',
+                'type'  => 'text',
+            ),
+            array(
+                'key'   => 'field_hero_image',
+                'label' => __( 'Hero Image', 'smpn3-wonogiri' ),
+                'name'  => 'hero_image',
+                'type'  => 'image',
+                'return_format' => 'url',
+            ),
+            array(
                 'key'   => 'field_visi',
                 'label' => __( 'Visi', 'smpn3-wonogiri' ),
                 'name'  => 'visi',
