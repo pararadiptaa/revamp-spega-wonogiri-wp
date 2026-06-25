@@ -143,3 +143,35 @@ function smpn3_wonogiri_tailwind(): void {
         false
     );
 }
+
+/**
+ * Load PPDB API module.
+ */
+require_once SMPN3_THEME_DIR . '/inc/api-ppdb.php';
+
+/**
+ * Enqueue PPDB script only on the PPDB page.
+ */
+add_action( 'wp_enqueue_scripts', 'smpn3_wonogiri_ppdb_assets' );
+function smpn3_wonogiri_ppdb_assets(): void {
+    if ( ! is_page_template( 'page-ppdb.php' ) ) {
+        return;
+    }
+
+    wp_enqueue_script(
+        'smpn3-wonogiri-ppdb',
+        SMPN3_THEME_URI . '/assets/scripts/ppdb.js',
+        array(),
+        SMPN3_THEME_VERSION,
+        true
+    );
+
+    wp_localize_script(
+        'smpn3-wonogiri-ppdb',
+        'PPDB',
+        array(
+            'ajaxUrl'     => rest_url( 'ppdb/v1/register' ),
+            'wpRestNonce' => wp_create_nonce( 'wp_rest' ),
+        )
+    );
+}

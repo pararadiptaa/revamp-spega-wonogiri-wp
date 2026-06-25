@@ -91,6 +91,15 @@
 - [x] Verify all 3 pages render via `https://spega-wonogiri.onigirispace.web.id/{prestasi,guru,ekstrakurikuler}/`.
 
 ## Phase 6: Custom REST API Delivery (PPDB)
-- [ ] Construct `/inc/api-ppdb.php` registering the namespace route `POST /wp-json/ppdb/v1/register`.
-- [ ] Write robust server-side structural data checking (unique NISN validations, numeric phone constraints).
-- [ ] Inject secure asynchronous Javascript Fetch triggers into the `page-ppdb.php` frontend form layout.
+- [x] Register private `ppdb_entry` CPT (`public => false`, `show_ui => true`) for storing submissions.
+- [x] Construct `/inc/api-ppdb.php` registering the namespace route `POST /wp-json/ppdb/v1/register`.
+- [x] Implement nonce verification (CSRF protection) via `wp_verify_nonce()`.
+- [x] Sanitize all inputs: `sanitize_text_field()`, `wp_unslash()`.
+- [x] Validate: NISN format (10 digits), phone format (09-13 digits), required fields, unique NISN check via `get_posts()`.
+- [x] Return proper JSON responses: 201 success, 400 validation, 403 nonce, 409 duplicate.
+- [x] Create `page-ppdb.php` with 4-step flow, glass-form, nonce field, and Tailwind classes preserved.
+- [x] Create `assets/scripts/ppdb.js` with Fetch API, client-side validation, loading spinner, success/error states.
+- [x] Update `functions.php`: require `api-ppdb.php`, enqueue `ppdb.js` only on PPDB page via `is_page_template()`, pass REST URL and nonce via `wp_localize_script()`.
+- [x] Create PPDB page in WordPress with template assignment.
+- [x] Test REST endpoint: nonce failure returns 403 as expected.
+- [x] Rewrite `README.md` as comprehensive WordPress theme documentation.
