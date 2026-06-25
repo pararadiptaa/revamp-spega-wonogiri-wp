@@ -6,7 +6,69 @@
 
 ---
 
-## 1. Infrastructure & Web Server
+## 1. Traffic Flow & Infrastructure Topology
+
+```
+┌──────────┐
+│  USER /  │  Step 1: Browser initiates request to
+│  BROWSER │  https://spega-wonogiri.onigirispace.web.id
+└────┬─────┘
+     │
+     │  DNS Query: spega-wonogiri.onigirispace.web.id
+     ▼
+┌──────────┐
+│CLOUDFLARE│  Step 2: Cloudflare resolves the domain
+│  (DNS    │  to the server's public IP (43.134.15.198).
+│  ONLY)   │  Proxy/SSL is OFF — Cloudflare acts strictly
+└────┬─────┘  as a DNS provider, no traffic passes through.
+     │
+     │  A Record: 43.134.15.198
+     ▼
+┌──────────┐
+│  NGINX   │  Step 3: Nginx receives the request on
+│  1.24.0  │  port 443 (HTTPS). It terminates the
+│          │  Let's Encrypt SSL certificate, decrypts
+│  SSL     │  the traffic, and passes the request to
+│  TERM.   │  PHP-FPM via FastCGI.
+└────┬─────┘
+     │
+     │  fastcgi_pass unix:/var/run/php/php8.3-fpm.sock
+     ▼
+┌──────────┐
+│ PHP 8.3  │  Step 4: PHP-FPM processes the request
+│   FPM    │  through WordPress core. The smpn3-wonogiri
+│          │  theme loads, executes template files
+│  WORDPRESS│  (front-page.php, single.php, etc.),
+│  CORE +   │  evaluates ACF field groups, and
+│  THEME    │  constructs the HTML response.
+└────┬─────┘
+     │
+     │  MySQL queries via mysqli
+     ▼
+┌──────────┐
+│ MARIADB  │  Step 5: MariaDB 10.11 executes SQL
+│  10.11   │  queries from WordPress: posts, postmeta,
+│          │  options, users, CPT entries, taxonomies,
+│  smpn3_  │  and ACF field values — all stored in the
+│  wonogiri│  `smpn3_wonogiri` database.
+└──────────┘
+```
+
+### Hop-by-Hop Explanation
+
+**Hop 1 — Client/Browser:** The end-user enters the URL or clicks a link. The browser initiates an HTTPS connection to `spega-wonogiri.onigirispace.web.id`.
+
+**Hop 2 — Cloudflare (DNS Only):** Cloudflare acts strictly as an authoritative DNS provider. It resolves the domain's A record to the server's public IP (`43.134.15.198`). The orange cloud (proxy) is disabled — no traffic passes through Cloudflare's reverse proxy or CDN. This keeps the origin server directly reachable and avoids SSL certificate conflicts.
+
+**Hop 3 — Nginx (SSL Termination):** Nginx receives the HTTPS request on port 443. It terminates the Let's Encrypt SSL/TLS certificate, decrypting the traffic. Nginx then applies its virtual host rules: permalink rewrite (`try_files $uri $uri/ /index.php?$args`), static file serving, and PHP request forwarding. HTTP traffic on port 80 is permanently redirected to HTTPS via a 301 redirect (configured by Certbot's `--redirect` flag).
+
+**Hop 4 — PHP-FPM (Application Layer):** The FastCGI process manager (`php8.3-fpm`) receives the request via a Unix socket. WordPress core loads, bootstraps the `smpn3-wonogiri` theme, and executes the appropriate template file based on the WordPress template hierarchy. PHP processes custom post type queries, ACF field lookups, and renders the final HTML with all Tailwind utility classes preserved.
+
+**Hop 5 — MariaDB (Database Layer):** WordPress issues SQL queries via `mysqli` to the MariaDB engine. The `smpn3_wonogiri` database stores all persistent data: posts, pages, CPT entries (`prestasi`, `guru`, `ekstrakurikuler`, `ppdb_entry`), postmeta (including ACF field values), taxonomies, users, options, and rewrite rules.
+
+---
+
+## 2. Infrastructure & Web Server
 
 | Component | Specification |
 |-----------|---------------|
@@ -16,11 +78,12 @@
 | **Database** | MariaDB 10.11.14 |
 | **SSL** | Let's Encrypt (auto-renew via Certbot) |
 | **Domain** | `spega-wonogiri.onigirispace.web.id` |
+| **DNS** | Cloudflare (proxy/SSL off — DNS only) |
 
 ### Provisioning Flow
 
 ```
-User Request → Nginx (port 443) → SSL Termination → PHP-FPM Socket → WordPress
+User Request → Cloudflare DNS → Nginx (port 443) → SSL Termination → PHP-FPM Socket → WordPress → MariaDB
 ```
 
 - Nginx configured with `try_files $uri $uri/ /index.php?$args` for WordPress permalink support.
@@ -37,7 +100,7 @@ User Request → Nginx (port 443) → SSL Termination → PHP-FPM Socket → Wor
 
 ---
 
-## 2. Backend & CMS Architecture
+## 3. Backend & CMS Architecture
 
 ### WordPress Core
 
@@ -95,7 +158,7 @@ Field groups registered natively via PHP in `inc/acf-setup.php` using `acf_add_l
 
 ---
 
-## 3. Frontend & UI Layer
+## 4. Frontend & UI Layer
 
 ### Styling Methodology
 
@@ -133,7 +196,7 @@ All Tailwind utility classes from the original static HTML are preserved exactly
 
 ---
 
-## 4. API & Data Security
+## 5. API & Data Security
 
 ### Custom REST API Endpoint
 
@@ -190,28 +253,10 @@ Submissions are stored in a **private Custom Post Type** `ppdb_entry`:
 ## Summary
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    User / Browser                           │
-└──────────────┬──────────────────────────┬──────────────────┘
-               │ HTTPS (443)              │ HTTPS (443)
-               ▼                          ▼
-┌──────────────────────────┐  ┌──────────────────────────────┐
-│     Nginx + SSL          │  │  POST /wp-json/ppdb/v1/      │
-│  (LEMP Stack)            │  │  register (REST API)         │
-└──────────┬───────────────┘  └──────────────┬───────────────┘
-           │ PHP-FPM                         │ Nonce + Sanitize
-           ▼                                 ▼
-┌─────────────────────────────────────────────────────────────┐
-│                 WordPress Core (7.0)                        │
-│                                                             │
-│  ┌─────────────┐  ┌──────────┐  ┌───────────────────────┐  │
-│  │ Theme:      │  │ CPTs:    │  │ ACF (Free):           │  │
-│  │ smpn3-      │  │ prestasi │  │ Detail Prestasi       │  │
-│  │ wonogiri    │  │ guru     │  │ Profil Guru           │  │
-│  │ (Tailwind)  │  │ ekskul   │  │ Homepage Data         │  │
-│  │             │  │ ppdb_    │  │ (PHP local field      │  │
-│  │             │  │ entry    │  │  groups)              │  │
-│  └─────────────┘  └──────────┘  └───────────────────────┘  │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐     ┌──────────┐
+│  USER /  │ ──▶ │CLOUDFLARE│ ──▶ │  NGINX  │ ──▶ │ PHP 8.3 │ ──▶ │ MARIADB │
+│  BROWSER │     │  (DNS)   │     │ + SSL   │     │   FPM   │     │  10.11  │
+└──────────┘     └──────────┘     └──────────┘     └──────────┘     └──────────┘
+                                                                    smpn3_wonogiri
+                                                                       database
 ```
