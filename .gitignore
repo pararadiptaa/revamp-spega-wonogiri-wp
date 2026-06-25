@@ -36,3 +36,5 @@ debug.log
 !/wp-workflow-rules.md
 !/wp-progress-tracker.md
 !/.gitignore
+!/USER-MANUAL.md
+!/ARCHITECTURE-OVERVIEW.md
